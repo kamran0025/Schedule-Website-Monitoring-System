@@ -34,4 +34,9 @@ export const env = {
   logLevel: required("LOG_LEVEL", "info"),
   renderBrowserPoolSize: Number(required("RENDER_BROWSER_POOL_SIZE", "2")),
   snapshotDedupeTtlMs: Number(required("SNAPSHOT_DEDUPE_TTL_MS", "120000")),
+  // Externally-reachable origin used to build "Download PDF" links sent in
+  // emails - the worker process that builds them isn't itself handling an
+  // HTTP request, so it can't infer this from a request host header.
+  publicBaseUrl: required("PUBLIC_BASE_URL", "http://localhost:4000"),
+  pdfLinkRetentionDays: Number(required("PDF_LINK_RETENTION_DAYS", "7")),
 };

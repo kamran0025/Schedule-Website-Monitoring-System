@@ -7,6 +7,7 @@ import { apiRateLimiter } from "./middleware/rateLimit.middleware.js";
 import { historyRouter } from "./routes/history.routes.js";
 import { instanceRouter } from "./routes/instance.routes.js";
 import { monitoringRouter } from "./routes/monitoring.routes.js";
+import { pdfRouter } from "./routes/pdf.routes.js";
 import { scheduleRouter } from "./routes/schedule.routes.js";
 
 export function createApp(): Express {
@@ -29,6 +30,7 @@ export function createApp(): Express {
   app.use("/api/instances", instanceRouter);
   app.use("/api/schedules", scheduleRouter);
   app.use("/api/schedules/:scheduleId/history", historyRouter);
+  app.use("/api/pdf", pdfRouter);
 
   // Express identifies error middleware by arity, so `next` must stay even though it's unused.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

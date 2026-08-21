@@ -10,6 +10,8 @@ import { EmailDeliveryError, sendDigestEmail } from "../email/digestEmail.js";
 import { sendListingDigestEmail } from "../email/listingDigestEmail.js";
 import { ExecutionHistoryModel } from "../models/executionHistory.model.js";
 import { ScheduleModel } from "../models/schedule.model.js";
+import { generateDigestPdf, type DigestPdfInput } from "../pdf/generateDigestPdf.js";
+import { createPdfDownloadLink } from "../pdf/pdfLink.js";
 import { closeBrowser } from "../render/browser.js";
 import { InvalidUrlError, SsrfBlockedError } from "../render/ssrfGuard.js";
 import { renderPageDeduped } from "../render/snapshotCache.js";
@@ -40,6 +42,23 @@ async function recordHistory(
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+// A PDF-generation hiccup (Puppeteer crash, oversized content) shouldn't
+// sink the whole notification - callers fall back to the previous
+// inline-text email body when this returns undefined.
+async function tryBuildPdfLink(
+  input: DigestPdfInput,
+  filename: string,
+  scheduleId: string,
+): Promise<string | undefined> {
+  try {
+    const pdf = await generateDigestPdf(input);
+    return await createPdfDownloadLink(pdf, filename);
+  } catch (error) {
+    logger.warn({ err: error, scheduleId }, "Could not generate digest PDF, falling back to inline email content");
+    return undefined;
+  }
 }
 
 // Renders one listing item's own page and summarizes it individually, so
@@ -122,6 +141,12 @@ async function processListingSchedule(
   }
 
   const historySummary = `${newItems.length} new post(s): ${summarized.map((item) => item.title).join("; ")}`;
+  const runDate = new Date();
+  const pdfUrl = await tryBuildPdfLink(
+    { kind: "listing", indexUrl, items: summarized, totalNewCount: newItems.length, runDate },
+    `digest-${job.data.scheduleId}.pdf`,
+    job.data.scheduleId,
+  );
 
   try {
     await sendListingDigestEmail({
@@ -129,7 +154,8 @@ async function processListingSchedule(
       indexUrl,
       items: summarized,
       totalNewCount: newItems.length,
-      runDate: new Date(),
+      runDate,
+      pdfUrl,
     });
   } catch (error) {
     await recordHistory(job.data.scheduleId, startedAt, "failed", {
@@ -212,13 +238,21 @@ async function processArticleSchedule(
 
   logger.info({ scheduleId: job.data.scheduleId, summary }, "Generated summary");
 
+  const runDate = new Date();
+  const pdfUrl = await tryBuildPdfLink(
+    { kind: "article", title: content.title, summary, sourceUrl: finalUrl, runDate },
+    `digest-${job.data.scheduleId}.pdf`,
+    job.data.scheduleId,
+  );
+
   try {
     await sendDigestEmail({
       toEmail: schedule.email,
       title: content.title,
       summary,
       sourceUrl: finalUrl,
-      runDate: new Date(),
+      runDate,
+      pdfUrl,
     });
   } catch (error) {
     await recordHistory(job.data.scheduleId, startedAt, "failed", {

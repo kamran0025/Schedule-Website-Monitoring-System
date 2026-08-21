@@ -40,15 +40,21 @@ export interface DigestEmailInput {
   summary: string;
   sourceUrl: string;
   runDate: Date;
+  // When set, the email links to a generated PDF (see pdf/generateDigestPdf.ts)
+  // instead of embedding the summary text inline.
+  pdfUrl?: string;
 }
 
 function buildTemplateParams(input: DigestEmailInput): Record<string, string> {
   const title = input.title || input.sourceUrl;
+  const summary = input.pdfUrl
+    ? `<p>An update is ready for this page.</p><p><a href="${input.pdfUrl}" style="color:#2563eb;font-weight:600;text-decoration:none;">Download the full summary (PDF)</a></p>`
+    : input.summary;
   return {
     to_email: input.toEmail,
     subject: `Update: ${title}`,
     title,
-    summary: input.summary,
+    summary,
     source_url: input.sourceUrl,
     run_date: input.runDate.toISOString(),
   };
