@@ -2,97 +2,101 @@
 
 ## Phase 1 - Setup
 
--   [ ] Initialize Express.js + TypeScript backend
--   [ ] Configure ESLint, Prettier, env handling
--   [ ] Initialize React + Vite + Typescript Chrome Extension
--   [ ] Configure TailwindCSS and API client
+-   [x] Initialize Express.js + TypeScript backend
+-   [x] Configure ESLint, Prettier, env handling
+-   [x] Initialize React + Vite + Typescript Chrome Extension
+-   [x] Configure TailwindCSS and API client
 
 ## Phase 2 - Database
 
--   [ ] Create Schedule model
--   [ ] Create ExecutionHistory model
+-   [x] Create Schedule model
+-   [x] Create ExecutionHistory model
 
 ## Phase 3 - APIs
 
--   [ ] Extension instance ID + API key issuance/middleware
--   [ ] POST /schedule (min interval + per-user schedule cap enforced)
--   [ ] GET /schedule
--   [ ] PATCH /schedule/:id/pause
--   [ ] PATCH /schedule/:id/resume
--   [ ] DELETE /schedule/:id
--   [ ] POST /schedule/:id/run
--   [ ] Rate limiting middleware
+-   [x] Extension instance ID + API key issuance/middleware
+-   [x] POST /schedule (min interval + per-user schedule cap enforced)
+-   [x] GET /schedule
+-   [x] PATCH /schedule/:id/pause
+-   [x] PATCH /schedule/:id/resume
+-   [x] DELETE /schedule/:id
+-   [x] POST /schedule/:id/run
+-   [x] Rate limiting middleware
 
 ## Phase 4 - Extension UI
 
--   [ ] Create subscription form
--   [ ] Dashboard
--   [ ] Pause/Resume/Delete actions
--   [ ] Run Now action
+-   [x] Create subscription form
+-   [x] Dashboard
+-   [x] Pause/Resume/Delete actions
+-   [x] Run Now action
 
 ## Phase 5 - Scheduler
 
--   [ ] Implement scheduler
--   [ ] Find due schedules
--   [ ] Enqueue jobs
+-   [x] Implement scheduler
+-   [x] Find due schedules
+-   [x] Enqueue jobs
 
 ## Phase 6 - Queue
 
--   [ ] Configure BullMQ
--   [ ] Retry strategy
--   [ ] Worker implementation
+-   [x] Configure BullMQ
+-   [x] Retry strategy
+-   [x] Worker implementation
 
 ## Phase 7 - Puppeteer
 
--   [ ] URL validation (http/https only)
--   [ ] SSRF guard: block loopback/private/link-local IPs incl. 169.254.169.254, re-check after redirects
--   [ ] Navigation timeout + max response size
--   [ ] Concurrent page cap / resource budget
--   [ ] Render page
--   [ ] Wait for page load
--   [ ] Extract HTML
+-   [x] URL validation (http/https only)
+-   [x] SSRF guard: block loopback/private/link-local IPs incl. 169.254.169.254, re-check after redirects
+-   [x] Navigation timeout + max response size
+-   [x] Concurrent page cap / resource budget
+-   [x] Render page
+-   [x] Wait for page load
+-   [x] Extract HTML
 
 ## Phase 8 - DOM Processing
 
--   [ ] Remove header/footer/navigation
--   [ ] Extract main/article content
--   [ ] Normalize text
+-   [x] Remove header/footer/navigation
+-   [x] Extract main/article content
+-   [x] Normalize text
+-   [x] Detect listing/index pages (repeated post-card structure) and extract each item's title/URL/excerpt instead of flattening the whole page into one article
 
 ## Phase 9 - AI
 
--   [ ] Content-hash change detection (skip summarization if unchanged)
--   [ ] Build summarization service
--   [ ] Define prompt
--   [ ] Handle API failures
+-   [x] Content-hash change detection (skip summarization if unchanged)
+-   [x] Build summarization service
+-   [x] Define prompt
+-   [x] Handle API failures
+-   [x] Listing pages: track previously-seen item URLs per schedule, diff to find newly-added posts only
+-   [x] Listing pages: deep-summarize each new post from its own page (not just the listing's teaser excerpt), capped per digest
 
 ## Phase 10 - Email
 
--   [ ] Email template
--   [ ] Send digest
--   [ ] Link to original webpage
+-   [x] Email template
+-   [x] Send digest
+-   [x] Link to original webpage
+-   [x] Listing digest format: "N new posts" + bullet list (title, per-post summary, link) instead of one flattened paragraph
 
 ## Phase 11 - History
 
--   [ ] Store execution logs
--   [ ] Build history API
--   [ ] Display history in extension
--   [ ] Retention/cleanup job for old execution logs
+-   [x] Store execution logs
+-   [x] Build history API
+-   [x] Display history in extension
+-   [x] Retention/cleanup job for old execution logs
 
 ## Phase 12 - UI Polish
 
--   [ ] Loading states
--   [ ] Toast notifications
--   [ ] Empty states
--   [ ] Search and filter
--   [ ] Dark mode
+-   [x] Loading states
+-   [x] Toast notifications
+-   [x] Empty states
+-   [x] Search and filter
+-   [x] Dark mode
 
 ## Phase 13 - Production
 
--   [ ] Logging
--   [ ] Monitoring
--   [ ] Browser pool
--   [ ] Snapshot deduplication
--   [ ] Error handling
+-   [x] Logging (structured, via pino - request logs + operational logs across worker/scheduler/cleanup)
+-   [x] Monitoring (/health checks Mongo+Redis, /metrics exposes queue depth + process stats)
+-   [x] Browser pool (round-robin pool of N Chromium processes instead of one shared browser)
+-   [x] Snapshot deduplication (coalesce concurrent/near-simultaneous renders of the same URL across schedules)
+-   [x] Error handling (process-level unhandledRejection/uncaughtException handlers, BullMQ Worker 'error' listener, fixed an unguarded history-cleanup rejection)
 
 ## Phase 14 - Testing
 
