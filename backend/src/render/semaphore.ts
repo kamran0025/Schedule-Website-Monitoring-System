@@ -15,9 +15,6 @@ export class Semaphore {
     return this.makeRelease();
   }
 
-  // A queued waiter is woken by directly handing it the checked-out permit
-  // (the "else" branch below never runs for it), so the handoff can't race
-  // with a concurrent acquire() sneaking in between release and resume.
   private makeRelease(): () => void {
     let released = false;
     return () => {

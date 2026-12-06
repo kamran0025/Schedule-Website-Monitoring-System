@@ -32,6 +32,7 @@ export async function renderPageDeduped(url: string): Promise<RenderResult> {
   if (cached) return cached.result;
 
   const resultPromise = renderPage(url);
+  console.log({resultPromise})
   cache.set(url, { result: resultPromise, expiresAt: Date.now() + env.snapshotDedupeTtlMs });
 
   try {

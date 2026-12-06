@@ -20,9 +20,7 @@ import { EXECUTION_QUEUE_NAME, type ExecutionJob } from "./executionQueue.js";
 
 type HistoryStatus = "success" | "failed" | "skipped";
 
-// One row per job attempt (so retries show up individually in the history
-// API/UI, not just the final outcome) rather than one row per logical
-// execution.
+
 async function recordHistory(
   scheduleId: string,
   startedAt: Date,
@@ -44,9 +42,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-// A PDF-generation hiccup (Puppeteer crash, oversized content) shouldn't
-// sink the whole notification - callers fall back to the previous
-// inline-text email body when this returns undefined.
+
 async function tryBuildPdfLink(
   input: DigestPdfInput,
   filename: string,
@@ -54,6 +50,7 @@ async function tryBuildPdfLink(
 ): Promise<string | undefined> {
   try {
     const pdf = await generateDigestPdf(input);
+    console.log(pdf)
     return await createPdfDownloadLink(pdf, filename);
   } catch (error) {
     logger.warn({ err: error, scheduleId }, "Could not generate digest PDF, falling back to inline email content");
@@ -61,22 +58,14 @@ async function tryBuildPdfLink(
   }
 }
 
-// Renders one listing item's own page and summarizes it individually, so
-// the digest shows a real per-post summary rather than just the short
-// teaser excerpt already sitting on the index page. A single bad post
-// (broken link, blocked by the SSRF guard, no extractable article)
-// shouldn't sink the whole digest, so failures here fall back to the
-// listing's teaser excerpt instead of throwing.
+
 async function summarizeListingItem(
   item: ListingItem,
 ): Promise<{ title: string; url: string; summary: string }> {
   try {
     const { html, finalUrl } = await renderPageDeduped(item.url);
     const content = extractContent(html, finalUrl);
-    // Prefer the title already read off the listing card - it's the
-    // post's actual displayed title. The deep-rendered page's own <title>
-    // is a less reliable fallback: some sites leave it as the site-wide
-    // title on every post page, which is worse than what we already had.
+
     return { title: item.title || content.title, url: finalUrl, summary: summarizeContent(content.text) };
   } catch (error) {
     logger.warn({ err: error, url: item.url }, "Could not deep-summarize listing item");
@@ -98,20 +87,14 @@ async function processListingSchedule(
     return;
   }
 
-  // Never checked before: everything on the page would otherwise look
-  // "new" and trigger a digest of the pre-existing backlog. Capture it as
-  // the baseline instead - only items that show up on a later run (i.e.
-  // added after the schedule was created) should ever get emailed.
+ 
   const isFirstRun = schedule.lastRunAt === null;
 
   const seenKeys = new Set(schedule.lastListingItemKeys);
   const newItems = items.filter((item) => !seenKeys.has(item.url));
   const contentHash = hashContent(items.map((item) => item.url).join("\n"));
 
-  // Always snapshot the full current listing, whether or not anything new
-  // was found - a merge that only ever adds keys would let an item that
-  // scrolls off the page's first view and later reappears get reported as
-  // "new" a second time.
+ 
   schedule.lastListingItemKeys = items.map((item) => item.url).slice(0, 300);
   schedule.lastRunAt = startedAt;
   await schedule.save();
@@ -291,8 +274,8 @@ async function processExecutionJob(job: Job<ExecutionJob>): Promise<void> {
     finalUrl = result.finalUrl;
   } catch (error) {
     await recordHistory(job.data.scheduleId, startedAt, "failed", { error: errorMessage(error) });
-    // A blocked/invalid URL will never succeed on retry - fail the job
-    // permanently instead of burning the configured retry attempts on it.
+    // A blocked/invalid URL will never succeed on retry -
+    //  fail the job permanently instead of burning the configured retry attempts on it.
     if (error instanceof SsrfBlockedError || error instanceof InvalidUrlError) {
       throw new UnrecoverableError(error.message);
     }
@@ -317,7 +300,7 @@ async function processExecutionJob(job: Job<ExecutionJob>): Promise<void> {
 export function startWorker(): Worker<ExecutionJob> {
   const worker = new Worker<ExecutionJob>(EXECUTION_QUEUE_NAME, processExecutionJob, {
     connection: createRedisConnection(),
-    concurrency: env.executionWorkerConcurrency,
+    concurrency: env.executionWorkerConcurrency, // controls how many jobs it'll chew on at once
   });
 
   worker.on("completed", (job) => {

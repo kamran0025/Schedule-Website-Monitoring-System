@@ -23,6 +23,6 @@ function runCleanup(): void {
 // A poll loop, same shape as scheduler.ts (Phase 5) - no need for
 // cron-expression scheduling for a job that just runs once a day.
 export function startHistoryCleanup(): NodeJS.Timeout {
-  runCleanup();
-  return setInterval(runCleanup, env.historyCleanupIntervalMs);
+  runCleanup(); // run immediately on startup
+  return setInterval(runCleanup, env.historyCleanupIntervalMs); //  then every interval thereafter
 }

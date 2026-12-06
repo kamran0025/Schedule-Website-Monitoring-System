@@ -19,11 +19,6 @@ const BLOCKED_RESOURCE_TYPES = new Set(["image", "media", "font"]);
 
 const pageSemaphore = new Semaphore(env.renderMaxConcurrentPages);
 
-// SSRF-checks every outbound request the rendered page makes (initial
-// navigation, each redirect hop, and every subresource) so a malicious page
-// can't pivot our server into fetching internal/metadata addresses. Results
-// are cached per hostname for the lifetime of one render to avoid redundant
-// DNS lookups for repeated hosts (e.g. a CDN used by many subresources).
 function createRequestGuard() {
   const checked = new Map<string, Promise<boolean>>();
 
@@ -63,12 +58,7 @@ function createRequestGuard() {
   };
 }
 
-// Tracks cumulative bytes actually received across the page via CDP -
-// Content-Length is frequently absent (chunked transfer, HTTP/2 proxies
-// like Cloudflare), so header-based accounting alone would silently never
-// trip. Network.dataReceived fires per chunk as it arrives, letting us
-// force-close the page as soon as the budget is exceeded instead of waiting
-// for the download to finish.
+
 async function attachResponseSizeGuard(
   page: Page,
   maxBytes: number,
@@ -77,9 +67,7 @@ async function attachResponseSizeGuard(
   const client = await page.createCDPSession();
   let total = 0;
   client.on("Network.dataReceived", (event) => {
-    // encodedDataLength (wire/compressed size) is unreliably reported here -
-    // often 0 even for real responses. dataLength (decoded bytes) is the
-    // field CDP actually populates per chunk as it streams in.
+
     total += event.dataLength;
     if (total > maxBytes) onExceeded();
   });
@@ -135,6 +123,7 @@ export async function renderPage(rawUrl: string): Promise<RenderResult> {
       await assertPublicHostname(new URL(finalUrl).hostname);
 
       const html = await page.content();
+      console.log({html})
       return { html, finalUrl };
     } finally {
       await page.close().catch(() => undefined);
